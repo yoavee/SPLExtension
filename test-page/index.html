@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SPL Extension test page</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 16px; }
+    h1 { font-size: 20px; }
+    .field { margin: 16px 0; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; }
+    .field label { display: block; font-weight: 600; margin-bottom: 4px; }
+    .field code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+    input, textarea, select, [contenteditable] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px; }
+    [contenteditable] { min-height: 2.5em; border: 1px solid #9ca3af; border-radius: 4px; }
+    .events { color: #6b7280; font-size: 12px; margin-top: 4px; }
+    .events.seen { color: #16a34a; }
+    .events.ignored { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>SPL Extension test page</h1>
+  <p>
+    Serve this folder at <code>http://localhost:8080</code> (matches the default
+    <code>targetSiteUrlPattern</code>). The default <code>targetSelector</code> is <code>#target</code>.
+    To test another field, set <code>targetSelector</code> to its selector shown below.
+    Each field reports the events it received.
+  </p>
+
+  <div class="field">
+    <label for="target">Text input: <code>#target</code></label>
+    <input id="target" type="text" value="existing text">
+    <div class="events" data-for="target">No events yet</div>
+  </div>
+
+  <div class="field">
+    <label for="target-textarea">Textarea: <code>#target-textarea</code></label>
+    <textarea id="target-textarea" rows="3">existing line</textarea>
+    <div class="events" data-for="target-textarea">No events yet</div>
+  </div>
+
+  <div class="field">
+    <label for="target-editable">Contenteditable: <code>#target-editable</code></label>
+    <div id="target-editable" contenteditable="true">existing <b>rich</b> text</div>
+    <div class="events" data-for="target-editable">No events yet</div>
+  </div>
+
+  <div class="field">
+    <label for="target-select">Select: <code>#target-select</code> (type <code>red</code>, <code>green</code> or <code>blue</code>)</label>
+    <select id="target-select">
+      <option value="">Choose…</option>
+      <option value="red">red</option>
+      <option value="green">green</option>
+      <option value="blue">blue</option>
+    </select>
+    <div class="events" data-for="target-select">No events yet</div>
+  </div>
+
+  <div class="field">
+    <label for="target-tracked">Framework-style tracked input: <code>#target-tracked</code></label>
+    <input id="target-tracked" type="text">
+    <div class="events" data-for="target-tracked">No events yet</div>
+    <div class="events" id="tracker-status">Tracker: no input event yet</div>
+    <div class="events">
+      Mimics React's value tracker: a value set with a plain <code>el.value = x</code> is "ignored";
+      one set through the native setter plus an <code>input</code> event is "accepted".
+    </div>
+  </div>
+
+  <div class="field" id="late-container">
+    <label>Late field: <code>#target-late</code> (appears 1 s after load; within the 2 s wait)</label>
+  </div>
+
+  <div class="field" id="very-late-container">
+    <label>Very late field: <code>#target-very-late</code> (appears 5 s after load; should time out if you submit right after loading)</label>
+  </div>
+
+  <div class="field">
+    <label for="target-readonly">Read-only input: <code>#target-readonly</code> (should show an error)</label>
+    <input id="target-readonly" type="text" value="can't touch this" readonly>
+  </div>
+
+  <div class="field">
+    <label>Not a field: <code>#target-div</code> (should show an error)</label>
+    <div id="target-div">plain div</div>
+  </div>
+
+  <script>
+    /** Shows which events reached a field. */
+    function watch(el) {
+      const report = document.querySelector(`.events[data-for="${el.id}"]`);
+      if (!report) return;
+      for (const type of ['input', 'change']) {
+        el.addEventListener(type, () => {
+          const value = el.isContentEditable ? el.textContent : el.value;
+          report.textContent = `"${type}" event received, value: ${JSON.stringify(value)}`;
+          report.className = 'events seen';
+        });
+      }
+    }
+    document.querySelectorAll('[id^="target"]').forEach(watch);
+
+    // Framework-style tracker, similar to React's: the instance property records every
+    // value set through `el.value = x`; an input event only counts as a change if the
+    // DOM value differs from the tracked one.
+    (function trackValue() {
+      const el = document.getElementById('target-tracked');
+      const report = document.getElementById('tracker-status');
+      const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      let tracked = el.value;
+      Object.defineProperty(el, 'value', {
+        configurable: true,
+        get() { return native.get.call(this); },
+        set(v) { tracked = String(v); native.set.call(this, v); },
+      });
+      el.addEventListener('input', (event) => {
+        const current = native.get.call(el);
+        if (current === tracked) {
+          report.textContent = `Tracker IGNORED the input event (value ${JSON.stringify(current)} was set without the native setter)`;
+          report.className = 'events ignored';
+        } else {
+          tracked = current;
+          report.textContent = `Tracker ACCEPTED the input event, value: ${JSON.stringify(current)}`;
+          report.className = 'events seen';
+        }
+      });
+    })();
+
+    function addLateInput(containerId, id, delayMs) {
+      setTimeout(() => {
+        const input = document.createElement('input');
+        input.id = id;
+        input.type = 'text';
+        const report = document.createElement('div');
+        report.className = 'events';
+        report.dataset.for = id;
+        report.textContent = 'No events yet';
+        document.getElementById(containerId).append(input, report);
+        watch(input);
+      }, delayMs);
+    }
+    addLateInput('late-container', 'target-late', 1000);
+    addLateInput('very-late-container', 'target-very-late', 5000);
+  </script>
+</body>
+</html>

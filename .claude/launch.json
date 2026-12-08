@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "test-page",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["http-server", "test-page", "-p", "8080", "-c-1"],
+      "port": 8080
+    },
+    {
+      "name": "repo-root",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["http-server", ".", "-p", "8081", "-c-1"],
+      "port": 8081
+    }
+  ]
+}

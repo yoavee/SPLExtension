@@ -1,0 +1,16 @@
+{
+  "name": "spl-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension: send text to a server and inject the response into a page field. No build step; npm is only for editor types and the type check.",
+  "scripts": {
+    "typecheck": "tsc -p jsconfig.json",
+    "serve-test-page": "http-server test-page -p 8080 -c-1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "http-server": "^14.1.1",
+    "typescript": "^5.9.0"
+  }
+}

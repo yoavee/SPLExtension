@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "destinationUrl": {
+      "title": "Destination URL",
+      "description": "Server endpoint the user's input is POSTed to. Its origin must be listed in the manifest's host_permissions.",
+      "type": "string"
+    },
+    "targetSiteUrlPattern": {
+      "title": "Target site URL pattern",
+      "description": "URLPattern string the active tab must match before injection, e.g. https://app.example.com/*",
+      "type": "string"
+    },
+    "targetSelector": {
+      "title": "Target field selector",
+      "description": "CSS query selector of the field that receives the value. The first match is used.",
+      "type": "string"
+    },
+    "responseValuePath": {
+      "title": "Response value path",
+      "description": "Dot path to the value inside the server's JSON response, e.g. title or data.result",
+      "type": "string"
+    },
+    "injectMode": {
+      "title": "Inject mode",
+      "description": "replace: overwrite the field. append: add to the end of its current content.",
+      "type": "string",
+      "enum": ["replace", "append"]
+    },
+    "requestTimeoutMs": {
+      "title": "Request timeout (ms)",
+      "description": "How long to wait for the server before giving up.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "fieldWaitTimeoutMs": {
+      "title": "Field wait timeout (ms)",
+      "description": "How long to wait for the target field to appear in the page.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "authType": {
+      "title": "Authentication type",
+      "description": "How requests authenticate to the server. Only 'none' is implemented for now.",
+      "type": "string",
+      "enum": ["none"]
+    }
+  }
+}
